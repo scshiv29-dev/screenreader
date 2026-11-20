@@ -1,0 +1,102 @@
+name: Signed Android release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version without the v prefix
+        required: true
+        default: '0.2.0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve release version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            python3 scripts/release.py version "$INPUT_VERSION"
+          else
+            python3 scripts/release.py version "$GITHUB_REF_NAME"
+          fi
+      - name: Audit public source and release utilities
+        run: |
+          python3 scripts/audit_repository.py
+          python3 -m unittest discover -s scripts -p 'test_*.py' -v
+      - name: Restore signing identity
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/reader-signing.keystore"
+          chmod 600 "$RUNNER_TEMP/reader-signing.keystore"
+      - name: Install Android platform
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0'
+      - name: Build signed APK and run checks
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/reader-signing.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_NAME: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: >-
+          bash ./gradlew --no-daemon
+          -PreleaseVersion="$VERSION_NAME" -PreleaseVersionCode="$VERSION_CODE"
+          :app:assembleRelease :app:testDebugUnitTest :app:lintRelease
+      - name: Verify installed-app signing compatibility
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk > "$RUNNER_TEMP/reader-certificate.txt"
+          python3 scripts/release.py certificate "$RUNNER_TEMP/reader-certificate.txt" config/signing-certificate.sha256
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 app/build/outputs/apk/release/app-release.apk
+      - name: Prepare APK and Obtainium assets
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version }}
+        run: >-
+          python3 scripts/release.py package
+          --apk app/build/outputs/apk/release/app-release.apk
+          --output release-assets --repository "$GITHUB_REPOSITORY" --version "$VERSION_NAME"
+      - name: Publish immutable GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION_NAME: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo 'This release already exists. Use a new version rather than replacing an installed update.'
+            exit 1
+          fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Reader $VERSION_NAME" --notes-file release-assets/release-notes.md \
+            release-assets/Reader-android16.apk release-assets/Reader-android16.apk.sha256 release-assets/obtainium.json release-assets/release.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reader-${{ steps.version.outputs.version }}
+          path: release-assets/
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/reader-signing.keystore"

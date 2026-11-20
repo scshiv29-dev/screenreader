@@ -1,0 +1,9 @@
+{
+  "package": "com.readerh.app",
+  "versionName": "0.2.0",
+  "versionCode": 2000,
+  "minSdk": 36,
+  "repository": "https://github.com/scshiv29-dev/screenreader",
+  "apk": "Reader-android16.apk",
+  "sha256": "94694974f9febefc90bef4b0f239ba7f8a9c7428c0448b86029574310d3d8b02"
+}
