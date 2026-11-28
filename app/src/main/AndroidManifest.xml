@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- WebView's virtual HTTPS asset origin needs this permission; requests are served locally. -->
+    <!-- Private website downloads use HTTPS; EPUB resources are served locally. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application
@@ -13,6 +13,8 @@
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.Reader">
+        <activity android:name=".PrivateDownloadActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
         <activity
             android:name=".ReaderActivity"
             android:exported="false"

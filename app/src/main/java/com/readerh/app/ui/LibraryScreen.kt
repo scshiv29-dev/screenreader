@@ -43,6 +43,8 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.readerh.app.ReaderApplication
+import com.readerh.app.PrivateDownloadActivity
+import android.content.Intent
 import com.readerh.app.core.LibraryKind
 import com.readerh.app.data.LibraryItem
 import com.readerh.app.reader.ImageDecoding
@@ -94,6 +96,7 @@ fun LibraryScreen(model: LibraryViewModel, activity: FragmentActivity, onOpen: (
                     modifier = Modifier.testTag("library-title").combinedClickable(onClick = {}, onLongClick = model::requestPrivate, onLongClickLabel = "Open private library"))
             }, actions = {
                 if (private) {
+                    IconButton(onClick = { activity.startActivity(Intent(activity, PrivateDownloadActivity::class.java)) }, modifier = Modifier.testTag("private-download")) { Icon(Icons.Outlined.Download, "Find and download a gallery") }
                     IconButton(onClick = { privateSettings = true }) { Icon(Icons.Outlined.Settings, "Private library settings") }
                     IconButton(onClick = { model.app.privateAccess.lock() }, modifier = Modifier.testTag("lock-private")) { Icon(Icons.Outlined.Lock, "Lock private library") }
                 } else IconButton(onClick = { help = true }) { Icon(Icons.Outlined.Info, "How to use Reader") }
@@ -112,7 +115,7 @@ fun LibraryScreen(model: LibraryViewModel, activity: FragmentActivity, onOpen: (
                 Spacer(Modifier.height(24.dp))
                 Text(if (private) "A library of your own." else "Your next read starts here.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(12.dp))
-                Text(if (private) "Import a ZIP or CBZ. Numbered pages are arranged correctly, and everything stays on this device."
+                Text(if (private) "Use the download icon to find a gallery, or import a ZIP or CBZ. Saved pages are available offline."
                     else "Bring a PDF or EPUB into your library. Pick up where you left off, even when you're offline.",
                     style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(120.dp))

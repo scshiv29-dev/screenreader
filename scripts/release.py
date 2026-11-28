@@ -60,6 +60,7 @@ def package(apk: Path, output: Path, repository: str, version: str) -> dict:
 Android 16+ offline PDF/EPUB and ZIP/CBZ reading, with a separate Private Library.
 
 - Download `Reader-android16.apk` and install it as an update.
+- In Private Library, tap the download arrow to find a gallery by number, title, or link. Choose the website's ZIP download and keep Reader open until the import finishes.
 - The signing identity is checked against the existing Reader certificate.
 - [Set up Obtainium updates]({update_link}).
 - Package: `com.readerh.app`; version code: `{code}`.

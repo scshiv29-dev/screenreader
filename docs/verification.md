@@ -1,5 +1,13 @@
 # Verification record
 
+## 0.3.0 — private gallery downloads
+
+- URL, number and title routing, same-origin session cookies, redirects, refused/truncated responses, cancellation cleanup, and page integrity are covered by `GalleryDownloadTest`.
+- Three tests in `GalleryDownloadInstrumentedTest` passed on a project-owned Android 16 emulator. A generated HTTPS test page offered a real WebView Blob ZIP; multiple acknowledged slices reproduced the original bytes, and the imported private item kept the ordered pages. Locked activity entry and rejection of mismatched gallery metadata were also exercised.
+- The website's own signed-in export must be checked on the owner's device. Tests use generated archives and no live-site credentials.
+
+## Earlier releases
+
 ## Completed before the final review changes
 
 - Android 16 / API 36 app compilation and debug APK assembly.

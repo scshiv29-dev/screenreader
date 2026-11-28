@@ -6,8 +6,8 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-val releaseVersion = providers.gradleProperty("releaseVersion").orElse("0.2.0").get()
-val releaseVersionCode = providers.gradleProperty("releaseVersionCode").orElse("2000").get().toInt()
+val releaseVersion = providers.gradleProperty("releaseVersion").orElse("0.3.0").get()
+val releaseVersionCode = providers.gradleProperty("releaseVersionCode").orElse("3000").get().toInt()
 val updateRepository = System.getenv("GITHUB_REPOSITORY")
     ?: providers.gradleProperty("updateRepository").orElse("scshiv29-dev/screenreader").get()
 require(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+").matches(updateRepository)) { "Use owner/repository for updateRepository." }

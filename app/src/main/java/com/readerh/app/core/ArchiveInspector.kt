@@ -4,6 +4,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipFile
+import java.util.zip.CRC32
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -21,16 +22,16 @@ object ArchiveInspector {
     const val MAX_IMAGE_BYTES = 64L * 1024 * 1024
 
     fun inspect(file: File, fallbackTitle: String): GalleryDescription = ZipFile(file).use { zip ->
+        if (zip.size() > MAX_ENTRIES) throw IOException("This archive has too many files.")
         val entries = zip.entries().asSequence().toList()
-        if (entries.size > MAX_ENTRIES) throw IOException("This archive has too many files.")
         var expanded = 0L
         val paths = mutableSetOf<String>()
         entries.filterNot { it.isDirectory }.forEach { entry ->
             val path = ArchivePaths.normalize(entry.name)
             if (!paths.add(path)) throw IOException("The archive contains duplicate file paths.")
             if (entry.size < 0) throw IOException("An archive file has an unknown size.")
+            if (entry.size > MAX_EXPANDED_BYTES - expanded) throw IOException("The expanded archive is larger than 1 GB.")
             expanded += entry.size
-            if (expanded > MAX_EXPANDED_BYTES) throw IOException("The expanded archive is larger than 1 GB.")
         }
 
         val images = entries.filter { entry ->
@@ -59,7 +60,9 @@ object ArchiveInspector {
             if (metaEntry.size > 2 * 1024 * 1024) throw IOException("The gallery metadata is too large.")
             try {
                 zip.getInputStream(metaEntry).use {
-                    json.parseToJsonElement(it.bufferedReader().readText()) as? JsonObject
+                    val bytes = it.readNBytes(2 * 1024 * 1024 + 1)
+                    if (bytes.size.toLong() != metaEntry.size) throw IOException("The gallery metadata size is invalid.")
+                    json.parseToJsonElement(bytes.toString(Charsets.UTF_8)) as? JsonObject
                         ?: throw IOException("The gallery metadata is not a JSON object.")
                 }
             } catch (error: IOException) { throw error }
@@ -89,6 +92,28 @@ object ArchiveInspector {
                 ArchivePage(entry.name, numeric[index] ?: index + 1, entry.name.substringAfterLast('.').lowercase())
             },
         )
+    }
+
+    /** ZIP central-directory counts alone cannot detect a damaged transfer inside a page. */
+    fun verifyDownloadedPages(file: File, gallery: GalleryDescription, checkActive: () -> Unit = {}) = ZipFile(file).use { zip ->
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        gallery.pages.forEach { page ->
+            val entry = zip.getEntry(page.entry) ?: throw IOException("A downloaded page is missing.")
+            val crc = CRC32()
+            var count = 0L
+            zip.getInputStream(entry).use { input ->
+                while (true) {
+                    checkActive()
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    count += read; total += read
+                    if (count > minOf(entry.size, MAX_IMAGE_BYTES) || total > MAX_EXPANDED_BYTES) throw IOException("A downloaded page exceeds its declared size.")
+                    crc.update(buffer, 0, read)
+                }
+            }
+            if (count != entry.size || crc.value != entry.crc) throw IOException("A downloaded page failed its integrity check.")
+        }
     }
 
     fun hasImageHeader(stream: InputStream): Boolean {

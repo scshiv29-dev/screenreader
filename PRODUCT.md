@@ -20,7 +20,7 @@ Make PDFs, EPUB books, and image-based comic archives comfortable to read with b
 
 ## Operating Context
 
-The user downloads source material separately and imports it through Android's document picker. Books and private comics have separate libraries, searches, reading histories, and preferences. The app opens in Books. A discreet entry unlocks the private library using an app PIN or optional biometrics.
+The user imports local files through Android's document picker or saves a ZIP offered by a configured gallery website inside the unlocked Private Library. Books and private comics have separate libraries, searches, reading histories, and preferences. The app opens in Books. A discreet entry unlocks the private library using an app PIN or optional biometrics.
 
 ## Capabilities and Constraints
 
@@ -32,7 +32,7 @@ The user downloads source material separately and imports it through Android's d
 - Store imported content offline in app-internal storage.
 - Private-library PIN/biometric gate, background relocking, secure private-screen previews, and separate reading state.
 - Deliver an installable personal APK for Android 16.
-- External account/download connectors are deferred in favor of manual importing.
+- Books use manual imports. After unlocking Private Library, a user can enter a gallery link, number or title, sign in on the configured site, and save a ZIP offered by the site for offline reading. The hostname is configured on-device.
 - Private Library defaults to right-moving forward page turns independently of saved reading direction.
 - Signed APKs are distributed from GitHub Releases and tracked through Obtainium.
 

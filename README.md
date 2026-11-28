@@ -10,7 +10,7 @@ The ready-to-install personal build is **`dist/Reader-android16.apk`**.
 Published APKs will be available from [GitHub Releases](https://github.com/scshiv29-dev/screenreader/releases).
 
 Copy it to your phone and open it to install. Allow installation from the file manager
-when Android asks. The package is `com.readerh.app`, version `0.2.0`, and requires
+when Android asks. The package is `com.readerh.app` and requires
 Android 16 or newer. The release APK is non-debuggable and uses the same local signing
 identity as the earlier development build, so it can be installed as an update.
 
@@ -48,6 +48,21 @@ app locks the private session. Private windows block screenshots and recent-app
 previews. There is no preset user PIN: instrumented tests use separate test storage
 and separate cryptographic keys.
 
+### Download by number, title, or link
+
+Unlock Private Library and tap the **download arrow** in its top bar.
+Paste a full HTTPS gallery link (`https://gallery.example/g/123/`), or enter a website
+and a number or title. Reader remembers the website on this device: next time a number
+opens its gallery and a title opens the site's search results. Select the gallery,
+sign in on the site if prompted, choose its ZIP download, then tap **Save ZIP**.
+Reader opens the complete, checked archive and keeps it for offline reading.
+
+Keep the download window in the foreground. Leaving the app cancels the transfer and
+locks Private Library. Its website session is separate from the phone browser and the
+offline EPUB viewer. **Forget website and sign-in** is on the lookup screen. HTTPS
+file downloads on the site or its subdomains and files generated in the website window
+are supported. The site controls account access and availability of its ZIP export.
+
 ### Reading controls
 
 - Swipe horizontally, or use the previous/next buttons, to turn a page.
@@ -67,14 +82,14 @@ always follows the stored page manifest. PDF/image colors retain the original co
 
 ## Manual-import scope
 
-Download material using your preferred external tools, then import it. Source-account
-integrations are deferred in favor of reliable manual importing.
+Books are imported from files. Private Library supports both file imports and
+interactive downloads from a compatible gallery website of your choice.
 
 Imported files live in app-internal storage. Native PDF rendering and image decoding
 use a bounded nearby-page cache. EPUBs use an isolated, per-book virtual HTTPS origin:
 the app serves chapter HTML, images, fonts, and styles locally and rejects external
-resource requests. The Internet manifest permission enables this WebView mechanism;
-there is no remote source connector or app analytics service.
+resource requests. Internet access is also used when you explicitly open the private
+gallery website. Downloaded pages, searches and account details do not appear in Books.
 
 ZIP/CBZ import supports JPEG, PNG, and WebP together. Numeric/natural sorting handles
 unpadded filenames such as `1.jpg`, `2.jpg`, and `10.webp`. Repeated image bytes remain
